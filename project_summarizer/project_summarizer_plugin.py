@@ -49,35 +49,39 @@ class ProjectSummarizerPlugin(ABC):
         """
 
     @classmethod
-    def load_xml_docment(
-        cls, xml_file_to_load, xml_root_element_name, file_type_name, format_type_name
-    ):
+    def load_xml_docment(cls, xml_file_to_load, xml_root_element_name,
+        file_type_name, format_type_name):
         """
         Load a given XML document, check for various formalities along the way.
         """
-
+    
+        # Check if the XML file exists
         if not os.path.exists(xml_file_to_load):
-            print(f"Project {file_type_name} file '{xml_file_to_load}' does not exist.")
+            print(f"Specified {file_type_name} file '{xml_file_to_load}' does not exist.")
             sys.exit(1)
+    
+        # Check if it's actually a file (not a directory)
         if not os.path.isfile(xml_file_to_load):
-            print(f"Project {file_type_name} file '{xml_file_to_load}' is not a file.")
+            print(f"Specified {file_type_name} file '{xml_file_to_load}' is not a file.")
             sys.exit(1)
-
+    
+        # Try to parse the XML file
         try:
-            xml_document = ET.parse(xml_file_to_load).getroot()
-        except ParseError:
-            print(
-                f"Project {file_type_name} file '{xml_file_to_load}' is not a valid {file_type_name} file."
-            )
+            xml_tree = ET.parse(xml_file_to_load)
+            xml_root = xml_tree.getroot()
+        except ParseError as ex:
+            print(f"Specified {file_type_name} file '{xml_file_to_load}' is not a valid {format_type_name} file ({ex}).")
             sys.exit(1)
-
-        if xml_document.tag != xml_root_element_name:
-            print(
-                f"Project {file_type_name} file '{xml_file_to_load}' is not a proper "
-                + f"{format_type_name}-format {file_type_name} file."
-            )
+        except IOError as ex:
+            print(f"Specified {file_type_name} file '{xml_file_to_load}' was not loaded ({ex}).")
             sys.exit(1)
-        return xml_document
+    
+        # Validate the root element name
+        if xml_root.tag != xml_root_element_name:
+            print(f"Specified {file_type_name} file '{xml_file_to_load}' is not a valid {format_type_name} file (root element is '{xml_root.tag}', not '{xml_root_element_name}').")
+            sys.exit(1)
+    
+        return xml_root
 
     @classmethod
     def save_summary_file(cls, json_file_to_write, object_to_write, file_type_name):
