@@ -84,38 +84,8 @@ class JUnitPlugin(ProjectSummarizerPlugin):
         Read the values from the junit document and construct a TestTotals instance
         summary from the data.
         """
-
-        test_totals = TestTotals(project_name="?", report_source="pytest")
-        for next_test_suite in junit_document.findall("testsuite"):
-            for next_test_case in next_test_suite.findall("./testcase"):
-                class_name = next_test_case.attrib["classname"]
-                did_skip = False
-                did_fail = False
-
-                if class_name in test_totals.measurements:
-                    measurement_to_add_to = test_totals.measurements[class_name]
-                else:
-                    measurement_to_add_to = TestMeasurement(class_name)
-                    test_totals.measurements[class_name] = measurement_to_add_to
-                for next_child_node in next_test_case:
-                    if next_child_node.tag == "failure":
-                        did_fail = True
-                    elif next_child_node.tag == "skipped":
-                        did_skip = True
-                if did_fail:
-                    measurement_to_add_to.failed_tests = (
-                        measurement_to_add_to.failed_tests + 1
-                    )
-                elif did_skip:
-                    measurement_to_add_to.skipped_tests = (
-                        measurement_to_add_to.skipped_tests + 1
-                    )
-                measurement_to_add_to.total_tests = (
-                    measurement_to_add_to.total_tests + 1
-                )
-
-        grand_totals = self.__build_totals(test_totals)
-        return test_totals, grand_totals
+        """TODO: Implement this function"""
+        pass
 
     @classmethod
     def __build_totals(cls, test_totals):
