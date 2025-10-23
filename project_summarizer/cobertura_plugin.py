@@ -103,40 +103,91 @@ class CoberturaPlugin(ProjectSummarizerPlugin):
                 new_stats, loaded_stats, only_changes, column_width
             )
 
-    def __compose_summary_from_cobertura_document(
-        self, cobertura_document, coverage_provider_name
-    ):
+    def __compose_summary_from_cobertura_document(self, cobertura_document,
+        coverage_provider_name):
         """
         Compose a CoverageTotals instance from the Cobetura based document.
         """
-
-        project_name = cobertura_document.find("./sources/source").text
-        project_name = os.path.basename(project_name)
-        coverage_totals = CoverageTotals(
-            project_name=project_name, report_source=coverage_provider_name
+        # Initialize counters for different coverage levels
+        total_lines_covered = 0
+        total_lines_measured = 0
+        total_branches_covered = 0
+        total_branches_measured = 0
+        total_methods_covered = 0
+        total_methods_measured = 0
+        total_classes_covered = 0
+        total_classes_measured = 0
+    
+        # Process packages
+        packages = cobertura_document.findall(".//package")
+        for package in packages:
+            # Process classes in each package
+            classes = package.findall(".//class")
+            for class_node in classes:
+                total_classes_measured += 1
+                class_has_coverage = False
+            
+                # Process methods in each class
+                methods = class_node.findall(".//method")
+                for method in methods:
+                    total_methods_measured += 1
+                    method_has_coverage = False
+                
+                    # Process lines in each method
+                    lines = method.findall(".//line")
+                    for line in lines:
+                        covered_line_delta, line_branch_coverage, line_branch_measured = self.__process_line_node(line)
+                    
+                        total_lines_measured += 1
+                        if covered_line_delta > 0:
+                            total_lines_covered += 1
+                            method_has_coverage = True
+                            class_has_coverage = True
+                    
+                        if line_branch_measured > 0:
+                            total_branches_measured += line_branch_measured
+                            total_branches_covered += line_branch_coverage
+                
+                    if method_has_coverage:
+                        total_methods_covered += 1
+            
+                # Also check for lines directly under class (not in methods)
+                class_lines = class_node.findall("./lines/line")
+                for line in class_lines:
+                    covered_line_delta, line_branch_coverage, line_branch_measured = self.__process_line_node(line)
+                
+                    total_lines_measured += 1
+                    if covered_line_delta > 0:
+                        total_lines_covered += 1
+                        class_has_coverage = True
+                
+                    if line_branch_measured > 0:
+                        total_branches_measured += line_branch_measured
+                        total_branches_covered += line_branch_coverage
+            
+                if class_has_coverage:
+                    total_classes_covered += 1
+    
+        # Create CoverageMeasurement objects for each level
+        line_level = CoverageMeasurement(total_lines_covered, total_lines_measured) if total_lines_measured > 0 else None
+        branch_level = CoverageMeasurement(total_branches_covered, total_branches_measured) if total_branches_measured > 0 else None
+        method_level = CoverageMeasurement(total_methods_covered, total_methods_measured) if total_methods_measured > 0 else None
+        class_level = CoverageMeasurement(total_classes_covered, total_classes_measured) if total_classes_measured > 0 else None
+    
+        # For Cobertura format, instruction and complexity are typically the same as line coverage
+        instruction_level = line_level
+        complexity_level = None  # Cobertura doesn't typically provide complexity metrics
+    
+        # Create and return CoverageTotals object
+        return CoverageTotals(
+            coverage_provider_name,
+            instruction_level,
+            line_level,
+            branch_level,
+            complexity_level,
+            method_level,
+            class_level
         )
-
-        measured_lines, covered_lines, measured_branches, covered_branches = 0, 0, 0, 0
-        for next_package in cobertura_document.findall("./packages/package"):
-            for next_class in next_package.findall("./classes/class"):
-                for next_line in next_class.findall("./lines/line"):
-                    (
-                        covered_line_delta,
-                        line_branch_coverage,
-                        line_branch_measured,
-                    ) = self.__process_line_node(next_line)
-                    measured_lines += 1
-                    covered_lines += covered_line_delta
-                    covered_branches += line_branch_coverage
-                    measured_branches += line_branch_measured
-
-        coverage_totals.line_level = CoverageMeasurement(
-            total_covered=covered_lines, total_measured=measured_lines
-        )
-        coverage_totals.branch_level = CoverageMeasurement(
-            total_covered=covered_branches, total_measured=measured_branches
-        )
-        return coverage_totals
 
     @classmethod
     def __process_line_node(cls, next_line):
