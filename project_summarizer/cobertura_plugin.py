@@ -160,32 +160,11 @@ class CoberturaPlugin(ProjectSummarizerPlugin):
         return covered_line_delta, line_branch_coverage, line_branch_measured
 
     @classmethod
-    def __load_coverage_results_summary_file(cls, test_results_to_load):
+    def __load_coverage_results_summary_file(self, test_results_to_load):
         """
         Attempt to load a previously published test summary.
         """
-
-        test_totals = None
-        if os.path.exists(test_results_to_load) and os.path.isfile(
-            test_results_to_load
-        ):
-            try:
-                with open(
-                    os.path.abspath(test_results_to_load), "r", encoding="utf-8"
-                ) as infile:
-                    results_dictionary = json.load(infile)
-            except json.decoder.JSONDecodeError as ex:
-                print(
-                    f"Previous coverage summary file '{test_results_to_load}' is not a valid JSON file ({ex})."
-                )
-                sys.exit(1)
-            except IOError as ex:
-                print(
-                    f"Previous coverage summary file '{test_results_to_load}' was not loaded ({ex})."
-                )
-                sys.exit(1)
-            test_totals = CoverageTotals.from_dict(results_dictionary)
-        return test_totals
+        return self.__class__.__load_coverage_results_summary_file(test_results_to_load)
 
     def __report_coverage_files(
         self, new_stats, loaded_stats, only_report_changes, column_width
